@@ -549,7 +549,7 @@ function normalize(d){
   // v5: comidas, medidas y aviso del plan
   const F=d.food=d.food||{};
   F.on=!!F.on;F.active=F.active!==false;F.log=F.log||{};F.shop=F.shop||{};F.cafe=F.cafe||{d:"",n:0};F.days=Math.min(7,Math.max(1,F.days||3));
-  F.picks=F.picks||{};["des","alm","mer","merL","cen","gus"].forEach(k=>{if(![0,1,2].includes(F.picks[k]))F.picks[k]=0;});
+  F.picks=F.picks||{};["des","alm","mer","merL","cen","gus"].forEach(k=>{if(!Number.isInteger(F.picks[k])||F.picks[k]<0)F.picks[k]=0;});
   d.body=Array.isArray(d.body)?d.body:[];   // [{d,kg,cm}]
   d.planAsk=!!d.planAsk;
   return d;
@@ -1227,7 +1227,7 @@ const FOOD={
  merluza:["Filet de merluza","g",.8,.17],atun:["Atún al natural","lata",140,30],arroz:["Arroz","g",3.6,.07],fideos:["Fideos secos","g",3.55,.12],
  papa:["Papas","g",.77,.02],aceite:["Aceite","cda",115,0],tomate:["Tomates","u",22,1],lechuga:["Lechuga u hojas verdes","plato",10,.8],
  cebolla:["Cebollas","u",40,1],morron:["Morrones","u",35,1],zanahoria:["Zanahorias","u",33,.7],zapallito:["Zapallitos","u",26,2],
- brocoli:["Brócoli","g",.34,.028],pure:["Puré de tomate","g",.3,.015],mani:["Maní sin sal","g",5.9,.25],choco:["Chocolate","g",5.4,.06],alfajor:["Alfajor simple","u",190,2.5]
+ brocoli:["Brócoli","g",.34,.028],pure:["Puré de tomate","g",.3,.015],mani:["Maní sin sal","g",5.9,.25],choco:["Chocolate","g",5.4,.06],mostaza:["Mostaza","cda",10,.6],rallado:["Pan rallado","g",3.9,.13],alfajor:["Alfajor simple","u",190,2.5]
 };
 const SLOTS={des:"Desayuno",alm:"Almuerzo",mer:"Merienda",merL:"Merienda",cen:"Cena",gus:"Gusto del día"};
 /* receta: id, n(ombre), min(utos), i(ngredientes): [alimento, cantidad, medida a ojo], p(asos), t(ip) */
@@ -1238,21 +1238,29 @@ const RECIPES={
   {id:"d2",n:"Avena fría con yogur y banana",min:5,i:[["avena",60,"6 cucharadas"],["leche",200,"1 vaso"],["yogur",1],["banana",1],["mani",10,"1 cucharada"]],
    p:["La noche anterior mezclá la avena, la leche y el yogur en un frasco.","Dejalo en la heladera.","A la mañana sumá la banana en rodajas y el maní."],t:"Se come frío y lo podés llevar. Aguanta 2 días en la heladera, sin la banana."},
   {id:"d3",n:"Tostado con huevo y tomate",min:10,i:[["pan",2],["queso",2],["huevo",2],["tomate",1],["manzana",1],["leche",100,"para el café"]],
-   p:["Hacé los huevos a la plancha en sartén antiadherente, con la yema bien cocida.","Armá el tostado con queso, tomate y los huevos.","Dorá 2 minutos por lado en la misma sartén.","Acompañá con la fruta y el café."],t:"Sin jamón: queda igual de rico y con menos sal."}],
+   p:["Hacé los huevos a la plancha en sartén antiadherente, con la yema bien cocida.","Armá el tostado con queso, tomate y los huevos.","Dorá 2 minutos por lado en la misma sartén.","Acompañá con la fruta y el café."],t:"Sin jamón: queda igual de rico y con menos sal."},
+  {id:"d4",n:"Panqueques de avena y banana",min:15,i:[["avena",50,"5 cucharadas"],["huevo",2],["banana",1],["leche",100,"medio vaso"],["yogur",.5]],
+   p:["Licuá o pisá la avena, los huevos, la banana y la leche.","Dejá reposar 5 minutos para que espese.","En sartén antiadherente, cociná de a uno: 2 minutos por lado.","Servilos con el yogur y canela."],t:"No necesitan azúcar: la banana ya endulza."}],
  alm:[
   {id:"a1",n:"Pollo al horno con verduras y arroz",min:45,i:[["pollo",200,"casi 2 palmas"],["arroz",70,"medio pocillo crudo"],["zapallito",1],["zanahoria",1],["cebolla",1],["aceite",1]],
    p:["Horno a 200 °C. Cortá las verduras en cubos parejos.","Poné todo en la asadera con el aceite, sal, pimentón y orégano.","Horneá 30 a 35 minutos, hasta que el pollo no tenga partes rosadas en el centro.","Mientras, herví el arroz."],t:"Hacé la asadera completa: comés hoy y te quedan 2 porciones más."},
   {id:"a2",n:"Fideos con bolognesa magra",min:30,i:[["fideos",80,"un puño y medio cocidos"],["picada",150,"palma y media"],["pure",150,"un vaso chico"],["cebolla",.5],["aceite",.5],["lechuga",1],["tomate",1]],
    p:["Dorá la cebolla picada con el aceite.","Sumá la carne y desarmala hasta que quede toda marrón.","Agregá el puré de tomate, ajo y orégano. Cociná 15 minutos a fuego bajo.","Mezclá con los fideos y acompañá con la ensalada."],t:"Hacé salsa de más y congelala en porciones: dura unos 3 meses."},
-  {id:"a3",n:"Wok de carne con arroz",min:20,i:[["carne",200,"casi 2 palmas"],["arroz",70,"medio pocillo crudo"],["morron",1],["cebolla",1],["zanahoria",1],["aceite",1]],
-   p:["Cortá la carne en tiras finas y las verduras en bastones.","Con la sartén bien caliente, dorá la carne 3 minutos y retirala.","Salteá las verduras 5 minutos: tienen que quedar crocantes.","Volvé a sumar la carne, un chorrito de salsa de soja y serví con el arroz."],t:"Con arroz ya hecho lo tenés listo en 12 minutos."}],
+  {id:"a4",n:"Pollo a la plancha con mostaza y arroz",min:25,i:[["pollo",200,"casi 2 palmas"],["mostaza",1],["arroz",70,"medio pocillo crudo"],["lechuga",1],["tomate",1],["aceite",1,"plancha y ensalada"]],
+   p:["Cortá la pechuga en filetes de 1,5 cm. Untalos con mostaza, limón, ajo y pimentón, y dejalos 20 minutos en la heladera.","Plancha a fuego medio-fuerte: 4 a 5 minutos por lado. Muy fuerte, la mostaza se quema.","Cortá el más grueso: no tiene que quedar nada rosado. Dejá reposar 2 minutos.","Servilo con el arroz y la ensalada."],t:"Usá mostaza común: la de miel lleva azúcar."},
+  {id:"a5",n:"Milanesa al horno con puré",min:40,i:[["carne",170,"palma y media"],["huevo",.5],["rallado",35,"4 cucharadas"],["papa",200,"1 mediana"],["aceite",.5],["lechuga",1],["tomate",1]],
+   p:["Horno a 200 °C. Pasá la carne por huevo batido con ajo y perejil, y después por pan rallado.","Pintá la placa y la milanesa con el aceite.","Horneá 10 minutos por lado, hasta que esté dorada.","Herví la papa y pisala. Acompañá con la ensalada."],t:"Armá varias y congelalas crudas, separadas con papel."},
+  {id:"a6",n:"Hamburguesa casera completa",min:20,i:[["picada",170,"palma y media"],["figaza",1],["queso",1],["lechuga",1],["tomate",1],["mostaza",1],["papa",100,"1 chica"]],
+   p:["Condimentá la carne y armá 1 o 2 medallones finos.","Plancha bien caliente: 4 a 5 minutos por lado, hasta que el centro no quede rosado.","Sumá el queso el último minuto.","Armala en el pan. La papa, en bastones al horno o en microondas."],t:"Congelá los medallones crudos y te salvan cualquier noche."}],
  mer:[
   {id:"m1",n:"Sándwich de pollo y queso",min:5,i:[["figaza",1],["pollo",130,"una palma, ya cocido"],["queso",2],["tomate",1],["lechuga",1]],
    p:["Usá pollo que te haya sobrado del almuerzo.","Armalo con el queso, tomate y lechuga. Mostaza a gusto.","Envolvelo y mantenelo en frío hasta comerlo."],t:"Es el reemplazo del sánguche de mila. Comelo 60 a 90 minutos antes del gimnasio."},
   {id:"m2",n:"Sándwich de atún y huevo",min:5,i:[["figaza",1],["atun",1],["huevo",1,"duro"],["untable",1],["tomate",1],["lechuga",1]],
    p:["Escurrí bien el atún.","Mezclalo con el huevo duro pisado y el queso untable.","Armá el sándwich con tomate y lechuga."],t:"Atún, 2 o 3 veces por semana como mucho. Los otros días rotá."},
   {id:"m3",n:"Wraps de carne",min:10,i:[["tortilla",2],["carne",120,"una palma"],["queso",1],["tomate",1],["lechuga",1]],
-   p:["Dorá la carne en tiras 4 minutos, con comino y limón.","Calentá las rapiditas 20 segundos por lado.","Rellená con la carne, el queso, tomate y lechuga, y enrollá."],t:"Enrollado en papel aluminio lo comés caminando."}],
+   p:["Dorá la carne en tiras 4 minutos, con comino y limón.","Calentá las rapiditas 20 segundos por lado.","Rellená con la carne, el queso, tomate y lechuga, y enrollá."],t:"Enrollado en papel aluminio lo comés caminando."},
+  {id:"m4",n:"Sándwich de milanesa al horno",min:10,i:[["figaza",1],["carne",100,"1 milanesa chica"],["rallado",20,"2 cucharadas"],["huevo",.5],["tomate",1],["lechuga",1]],
+   p:["Usá una milanesa ya hecha, o horneala 10 minutos por lado a 200 °C.","Armá el sándwich con tomate, lechuga y mostaza.","Sin mayonesa: es lo que más calorías suma."],t:"Tu sánguche de mila de siempre, en versión casera y liviana."}],
  merL:[
   {id:"l1",n:"Yogur con fruta",min:2,i:[["yogur",1],["manzana",1]],p:["Cortá la fruta en cubos y mezclala con el yogur.","Canela a gusto."],t:"Dejá un par de potes donde pares seguido."},
   {id:"l2",n:"Huevos duros y manzana",min:12,i:[["huevo",2],["manzana",1]],p:["Herví los huevos 10 minutos.","Pasalos por agua fría y pelalos. Acompañá con la fruta."],t:"Hacé 6 juntos: con cáscara aguantan una semana en la heladera."},
@@ -1263,7 +1271,13 @@ const RECIPES={
   {id:"c2",n:"Merluza al horno con puré y brócoli",min:30,i:[["merluza",250,"2 filets"],["papa",250,"1 grande"],["leche",50,"un chorrito"],["brocoli",150,"2 puños"],["aceite",1]],
    p:["Horno a 200 °C. Poné los filets con limón, ajo y la mitad del aceite.","Horneá 12 a 15 minutos, hasta que se separe en lascas.","Herví la papa y pisala con la leche y el resto del aceite.","Cociná el brócoli 5 minutos en agua o al vapor."],t:"La merluza congelada sirve igual y es más barata."},
   {id:"c3",n:"Tortilla de papa y zapallito",min:30,i:[["huevo",3],["papa",150,"1 chica"],["zapallito",1],["cebolla",1],["queso",2],["aceite",1],["lechuga",1],["tomate",1]],
-   p:["Cociná la papa en cubos 5 minutos en microondas.","Salteá la cebolla y el zapallito con el aceite hasta que pierdan el agua.","Mezclá todo con los huevos batidos y el queso.","Cociná tapado a fuego bajo 6 minutos, da vuelta y 4 más."],t:"Es la opción sin carne. Fría, al otro día, también va."}],
+   p:["Cociná la papa en cubos 5 minutos en microondas.","Salteá la cebolla y el zapallito con el aceite hasta que pierdan el agua.","Mezclá todo con los huevos batidos y el queso.","Cociná tapado a fuego bajo 6 minutos, da vuelta y 4 más."],t:"Es la opción sin carne. Fría, al otro día, también va."},
+  {id:"c4",n:"Pollo a la plancha con papa",min:25,i:[["pollo",200,"casi 2 palmas"],["mostaza",1],["papa",200,"1 mediana"],["lechuga",1],["tomate",1],["aceite",1,"plancha y ensalada"]],
+   p:["Untá los filetes con mostaza, limón y condimentos.","Plancha a fuego medio-fuerte: 4 a 5 minutos por lado, sin partes rosadas.","Cociná la papa pinchada 7 a 8 minutos en microondas.","Acompañá con la ensalada."],t:"Hacé el doble y mañana tenés el sándwich resuelto."},
+  {id:"c5",n:"Suprema al horno con ensalada",min:30,i:[["pollo",170,"palma y media"],["huevo",.5],["rallado",35,"4 cucharadas"],["papa",100,"1 chica"],["lechuga",1],["tomate",1],["zanahoria",1],["aceite",.5]],
+   p:["Horno a 200 °C. Pasá la pechuga fina por huevo y pan rallado con ajo y perejil.","Pintala con el aceite y horneá 10 a 12 minutos por lado, sin partes rosadas.","Rallá la zanahoria y armá la ensalada. La papa, en microondas."],t:"Se congela cruda. Va del freezer al horno, unos minutos más."},
+  {id:"c6",n:"Pastel de papa liviano",min:45,i:[["picada",150,"palma y media"],["papa",250,"1 grande"],["cebolla",1],["huevo",1,"duro"],["leche",50,"un chorrito"],["aceite",.5]],
+   p:["Herví la papa y pisala con la leche.","Dorá la cebolla con el aceite, sumá la carne y cocinala hasta que quede toda marrón. Condimentá con comino y pimentón.","Poné la carne en una fuente, el huevo picado y el puré arriba.","Gratiná 15 minutos a 200 °C."],t:"Hacelo para 3 o 4 porciones y congelá."}],
  gus:[
   {id:"g1",n:"Yogur con chocolate",min:2,i:[["yogur",1],["choco",15,"3 cuadraditos"]],p:["Rallá o picá el chocolate sobre el yogur."],t:"Después de comer, no con hambre."},
   {id:"g2",n:"Un alfajor simple",min:0,i:[["alfajor",1]],p:["Comelo sentado y tranquilo, después de una comida."],t:"Comprá de a uno. La caja en casa no dura."},
@@ -1279,15 +1293,17 @@ const PLAN_NOTES={"Cinta (minutos)":"Caminata con inclinación o trote suave: te
 
 /* --- cálculos puros --- */
 function recipeTotals(r){return r.i.reduce((a,[f,q])=>({k:a.k+FOOD[f][2]*q,p:a.p+FOOD[f][3]*q}),{k:0,p:0});}
+/* receta elegida; si un respaldo apunta a una que no existe, usa la primera */
+function pickOf(food,s){return RECIPES[s][food.picks[s]]?food.picks[s]:0;}
 function r10(x){return Math.round(x/10)*10;}
 function fmtK(x){return String(r10(x)).replace(/\B(?=(\d{3})+$)/g,".");}
 function daySlots(active){return ["des","alm",active?"mer":"merL","cen","gus"];}
-function dayTotals(food){return daySlots(food.active).map(s=>recipeTotals(RECIPES[s][food.picks[s]])).reduce((a,t)=>({k:a.k+t.k,p:a.p+t.p}),{k:0,p:0});}
+function dayTotals(food){return daySlots(food.active).map(s=>recipeTotals(RECIPES[s][pickOf(food,s)])).reduce((a,t)=>({k:a.k+t.k,p:a.p+t.p}),{k:0,p:0});}
 function fmtQty(f,q){const u=FOOD[f][1];
   if(u==="g"||u==="ml")return q>=1000?fmtW(Math.round(q/100)/10)+(u==="g"?" kg":" l"):fmtW(Math.round(q))+" "+u;
   if(u==="cda"&&q<.5)return "1 cdita";
   const n=q===.5?"½":fmtW(Math.ceil(q*2)/2);return u==="u"?n:n+" "+(u==="pote"||u==="plato"||u==="lata"?u+(q>1?"s":""):u);}
-function shopList(food,days){const m={};daySlots(food.active).forEach(s=>RECIPES[s][food.picks[s]].i.forEach(([f,q])=>m[f]=(m[f]||0)+q*days));
+function shopList(food,days){const m={};daySlots(food.active).forEach(s=>RECIPES[s][pickOf(food,s)].i.forEach(([f,q])=>m[f]=(m[f]||0)+q*days));
   return Object.keys(FOOD).filter(f=>m[f]).map(f=>({f,n:FOOD[f][0],q:fmtQty(f,["g","ml"].includes(FOOD[f][1])?m[f]:Math.ceil(m[f]))}));}
 function daysAgoKey(n){const d=new Date();return dkey(new Date(d.getFullYear(),d.getMonth(),d.getDate()-n));}
 function bodyTrend(body){ // promedio de los últimos 7 días contra los 7 anteriores
@@ -1334,12 +1350,12 @@ function renderFood(){
     <div class="tip"><b>Si comés afuera:</b> medio plato de verduras, un cuarto de carne o huevos y un cuarto de arroz, pasta o papa. Si piden: 2 porciones de pizza con ensalada, o una hamburguesa sin papas.</div><button class="btn btn-ghost block" id="shX" style="margin-top:var(--sp-4)">Cerrar</button>`,s=>s.querySelector("#shX").onclick=closeSheet);
 }
 function mealCard(s,done){
-  const F=state.food,tk=todayKey(),key=s==="merL"?"mer":s,r=RECIPES[s][F.picks[s]],t=recipeTotals(r),card=document.createElement("div");
+  const F=state.food,tk=todayKey(),key=s==="merL"?"mer":s,sel=pickOf(F,s),r=RECIPES[s][sel],t=recipeTotals(r),card=document.createElement("div");
   card.className="ex meal"+(done?" done":"")+(openMeals.has(s)?" open":"");
   card.innerHTML=`<div class="ex-head"><button class="check" aria-label="Marcar ${SLOTS[s].toLowerCase()} como hecho" aria-pressed="${done}">${ICON_CHECK}</button>
     <div class="ex-info"><div class="ex-tag">${SLOTS[s]}</div><div class="ex-name">${esc(r.n)}</div><div class="ex-meta num">${r.min?r.min+" min · ":""}${r10(t.p)?"unos "+r10(t.p)+" g de proteína":"poca proteína"}</div></div>
     <div class="ex-stat num"><div class="big">${fmtK(t.k)}<small> kcal</small></div></div></div>
-    <div class="ex-body"><div class="opts" role="group" aria-label="Elegí una receta">${RECIPES[s].map((x,i)=>`<button class="opt${i===F.picks[s]?" on":""}" data-i="${i}" aria-pressed="${i===F.picks[s]}"><span class="dot"></span><span class="on-t">${esc(x.n)}</span><span class="num">${fmtK(recipeTotals(x).k)} kcal</span></button>`).join("")}</div>
+    <div class="ex-body"><div class="opts" role="group" aria-label="Elegí una receta">${RECIPES[s].map((x,i)=>`<button class="opt${i===sel?" on":""}" data-i="${i}" aria-pressed="${i===sel}"><span class="dot"></span><span class="on-t">${esc(x.n)}</span><span class="num">${fmtK(recipeTotals(x).k)} kcal</span></button>`).join("")}</div>
     <div class="sec-title"><span>Ingredientes</span><span>1 porción</span></div><ul class="ing">${r.i.map(([f,q,m])=>`<li>${esc(FOOD[f][0])}<b class="num">${fmtQty(f,q)}${m?`<small>${esc(m)}</small>`:""}</b></li>`).join("")}</ul>
     <div class="sec-title"><span>Preparación</span></div><ol class="steps">${r.p.map(x=>`<li>${esc(x)}</li>`).join("")}</ol><div class="tip">${esc(r.t)}</div></div>`;
   card.querySelector(".check").onclick=e=>{e.stopPropagation();
