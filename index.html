@@ -304,9 +304,11 @@ main{padding:var(--sp-2) var(--sp-4) 0;}
 .sheet-bg{position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:60;display:none;align-items:flex-end;justify-content:center;}
 .sheet-bg.show{display:flex;animation:bgIn .2s;}
 @keyframes bgIn{from{background:rgba(0,0,0,0);}}
-.sheet{background:var(--s1);border-radius:var(--r-lg) var(--r-lg) 0 0;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;padding:var(--sp-2) var(--sp-4) calc(var(--sp-5) + env(safe-area-inset-bottom));animation:up .28s var(--ease);overscroll-behavior:contain;}
+.sheet{background:var(--s1);border-radius:var(--r-lg) var(--r-lg) 0 0;width:100%;max-width:560px;max-height:88vh;max-height:88dvh;overflow-y:auto;padding:var(--sp-2) var(--sp-4) calc(var(--sp-5) + env(safe-area-inset-bottom));animation:up .28s var(--ease);overscroll-behavior:contain;}
 @keyframes up{from{transform:translateY(40px);opacity:.4;}}
-.grab{width:40px;height:5px;border-radius:3px;background:var(--s3);margin:0 auto var(--sp-3);}
+.sh-top{position:sticky;top:calc(var(--sp-2)*-1);z-index:3;height:44px;background:var(--s1);}
+.grab{position:absolute;left:50%;top:var(--sp-1);width:40px;height:4px;margin-left:-20px;border-radius:4px;background:var(--s3);}
+.sh-x{position:absolute;right:0;top:0;width:44px;height:44px;border-radius:var(--r-full);background:var(--s2);color:var(--txt);font-size:var(--t-md);font-weight:700;}
 .sheet h2{font-size:var(--t-xl);font-weight:800;letter-spacing:-.02em;margin-bottom:var(--sp-1);}
 .sheet .lead{font-size:var(--t-sm);color:var(--txt-2);margin-bottom:var(--sp-4);line-height:1.45;}
 .field{margin-bottom:var(--sp-3);}
@@ -324,7 +326,7 @@ textarea.inp{height:120px;padding:12px 14px;font-size:var(--t-sm);font-family:ui
 .toggle small{font-size:var(--t-xs);color:var(--txt-2);}
 
 /* biblioteca */
-.search{position:sticky;top:-8px;background:var(--s1);padding-bottom:var(--sp-2);z-index:2;}
+.search{position:sticky;top:36px;background:var(--s1);padding-bottom:var(--sp-2);z-index:2;}
 .fchips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:var(--sp-2) 0;}
 .fchips::-webkit-scrollbar{display:none;}
 .lib-row{display:flex;align-items:center;gap:var(--sp-3);padding:10px 0;border-bottom:1px solid var(--line);}
@@ -396,6 +398,15 @@ body.resting .toast{bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 92p
 .steps li{margin-bottom:var(--sp-2);padding-left:var(--sp-1);}
 .steps li::marker{color:var(--accent);font-weight:800;}
 .tip{background:var(--s2);border-radius:12px;padding:var(--sp-3);font-size:var(--t-sm);color:var(--txt-2);margin-top:var(--sp-3);line-height:1.45;}
+.fcal button.d{width:100%;padding:0;}
+.fcal .d.some{background:var(--accent-soft);color:var(--txt);font-weight:700;}
+.fcal .d.free{background:var(--gold-soft);color:var(--gold);font-weight:800;border:1.5px dashed var(--gold);}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--sp-3);margin-top:var(--sp-3);font-size:var(--t-xs);color:var(--txt-2);}
+.legend span{display:inline-flex;align-items:center;gap:6px;}
+.legend i{width:14px;height:14px;border-radius:4px;background:var(--accent);}
+.legend i.some{background:var(--accent-soft);}
+.legend i.free{background:var(--gold-soft);border:1.5px dashed var(--gold);}
+select.inp{appearance:none;-webkit-appearance:none;text-overflow:ellipsis;}
 .stepper{display:flex;align-items:center;gap:var(--sp-3);}
 .stepper button{width:44px;height:44px;border-radius:12px;background:var(--s2);font-size:var(--t-lg);font-weight:700;}
 .stepper button[disabled]{opacity:.4;cursor:not-allowed;}
@@ -453,7 +464,7 @@ body.resting .toast{bottom:calc(var(--nav-h) + env(safe-area-inset-bottom) + 92p
    1. CONSTANTES
    ========================================================= */
 const LS_KEY="miRutina_v3";            // misma clave de siempre: los datos existentes se leen tal cual
-const SCHEMA=5;
+const SCHEMA=6;
 const DRAFT_KEY="miRutina_v3_draft";
 const APIKEY_KEY="miRutina_apikey";    // aparte a propósito: nunca viaja en el export
 const AI_MODEL="claude-sonnet-5-5";
@@ -550,6 +561,7 @@ function normalize(d){
   const F=d.food=d.food||{};
   F.on=!!F.on;F.active=F.active!==false;F.log=F.log||{};F.shop=F.shop||{};F.cafe=F.cafe||{d:"",n:0};F.days=Math.min(7,Math.max(1,F.days||3));
   F.picks=F.picks||{};["des","alm","mer","merL","cen","gus"].forEach(k=>{if(!Number.isInteger(F.picks[k])||F.picks[k]<0)F.picks[k]=0;});
+  F.free=F.free||{};F.notes=F.notes||{};   // v6: días libres {fecha:true} y qué comiste {fecha:texto}
   d.body=Array.isArray(d.body)?d.body:[];   // [{d,kg,cm}]
   d.planAsk=!!d.planAsk;
   return d;
@@ -558,7 +570,7 @@ function migrar(d){
   const v=d.version||3;
   if(v>=SCHEMA)return normalize(d);
   try{localStorage.setItem(LS_KEY+"-backup-v"+v,JSON.stringify(d));}catch(e){}
-  // v3 → v4 → v5: campos nuevos con default explícito, nada se borra
+  // v3 → v6: campos nuevos con default explícito, nada se borra
   normalize(d);
   // historial: asegurar números (versiones viejas podían guardar strings)
   Object.keys(d.history).forEach(k=>{
@@ -1291,7 +1303,13 @@ const PLAN=[
 const PLAN_NOTES={"Cinta (minutos)":"Caminata con inclinación o trote suave: tenés que poder hablar. Sin tiempo o con handball, salteala.",
  "Peso muerto rumano":"Espalda recta, bajá la barra pegada a las piernas hasta media canilla."};
 
+const OTHER="otro",OLD_RECIPES={a3:"Wok de carne con arroz"}; // recetas que ya no se ofrecen pero pueden estar en el historial
+const MEALS=["des","alm","mer","cen","gus"];
 /* --- cálculos puros --- */
+function mealRecipes(m){return m==="mer"?RECIPES.mer.concat(RECIPES.merL):RECIPES[m];}
+function mealStatus(food,d){const L=food.log[d]||{},n=MEALS.filter(m=>L[m]).length;return food.free[d]?"free":n>=MEALS.length?"on":n?"some":"";}
+function addDays(k,n){const[y,m,d]=k.split("-").map(Number);return dkey(new Date(y,m-1,d+n));}
+function longDate(k){const[y,m,d]=k.split("-").map(Number);return DAY_FULL[DAYS[(new Date(y,m-1,d).getDay()+6)%7]]+" "+d+" de "+MONTHS[m-1];}
 function recipeTotals(r){return r.i.reduce((a,[f,q])=>({k:a.k+FOOD[f][2]*q,p:a.p+FOOD[f][3]*q}),{k:0,p:0});}
 /* receta elegida; si un respaldo apunta a una que no existe, usa la primera */
 function pickOf(food,s){return RECIPES[s][food.picks[s]]?food.picks[s]:0;}
@@ -1318,13 +1336,22 @@ function renderFood(){
   const F=state.food,tk=todayKey(),log=F.log[tk]||{},slots=daySlots(F.active),T=dayTotals(F);
   const isDone=s=>!!log[s==="merL"?"mer":s],done=slots.filter(isDone).length;
   $top.innerHTML=`<div class="hero"><div class="hero-txt"><div class="eyebrow">Hoy · ${DAY_FULL[todayShort()]}</div><h1>Comidas</h1>
-      <div class="sub num">Unas ${fmtK(T.k)} kcal · ${r10(T.p)} g de proteína</div></div>
+      <div class="sub num">${F.free[tk]?"Día libre: hoy no hay plan":`Unas ${fmtK(T.k)} kcal · ${r10(T.p)} g de proteína`}</div></div>
     <div class="ring">${ringSVG(done,slots.length,64,6)}<div class="ring-lbl"><b>${done}</b><small>de ${slots.length}</small></div></div></div>
     <div class="seg dtype"><button data-act="1" class="${F.active?"on":""}">Día activo</button><button data-act="0" class="${F.active?"":"on"}">Día tranquilo</button></div>
     <div class="hint">${F.active?"Trabajás caminando o vas al gimnasio: lleva sándwich.":"Vacaciones o te movés poco: la merienda es más liviana."}</div>`;
   $top.querySelectorAll("[data-act]").forEach(b=>b.onclick=()=>{F.active=b.dataset.act==="1";save();render();});
   $main.innerHTML="";
-  slots.forEach(s=>$main.appendChild(mealCard(s,isDone(s))));
+  if(F.free[tk]){
+    $main.innerHTML=`<div class="restday"><div class="em">🍽️</div><b>Hoy es día libre</b><p>Disfrutalo. Si podés, que haya algo de carne o huevo y algo de verdura. Mañana seguís normal, sin compensar.</p>
+      <div class="stack"><button class="btn btn-ghost block" id="fNote">Anotar qué comí</button><button class="btn btn-dash block" id="fBack">Volver al plan hoy</button></div></div>`;
+    document.getElementById("fNote").onclick=()=>openFoodDay(tk);
+    document.getElementById("fBack").onclick=()=>{delete F.free[tk];save();render();};
+  }else{
+    slots.forEach(s=>$main.appendChild(mealCard(s,isDone(s))));
+    $main.insertAdjacentHTML("beforeend",`<button class="btn btn-dash block" id="fFree" style="margin-bottom:var(--sp-3)">Hoy como afuera o estoy de viaje</button>`);
+    document.getElementById("fFree").onclick=()=>openFoodDay(tk,true);
+  }
   const cafe=F.cafe.d===tk?F.cafe.n:0,b=[...state.body].sort((x,y)=>x.d<y.d?-1:1),tr=bodyTrend(b),lk=b.filter(x=>x.kg).pop(),lc=b.filter(x=>x.cm).pop();
   let msg="Pesate 3 veces por semana, a la mañana y en ayunas. La cintura, cada 2 semanas.";
   if(tr.diff!==null)msg=tr.diff<-1?"Estás bajando más de 1 kg por semana. Es rápido: sumá una porción de arroz o papa.":`Promedio de esta semana: ${fmtW(Math.round(tr.now*10)/10)} kg (${tr.diff>0?"+":tr.diff<0?"−":""}${fmtW(Math.abs(Math.round(tr.diff*10)/10))} contra la anterior).`;
@@ -1334,11 +1361,15 @@ function renderFood(){
     <div class="card"><button class="more-row" id="fShop"><span class="ic">🛒</span><span class="tx"><b>Lista de compras</b><span>Se arma con las recetas que elegiste</span></span><span class="ar">›</span></button>
       <button class="more-row" id="fBatch"><span class="ic">🍲</span><span class="tx"><b>Cocinar 2 veces por semana</b><span>Para resolver con vagancia</span></span><span class="ar">›</span></button>
       <button class="more-row" id="fHand"><span class="ic">✋</span><span class="tx"><b>Medir sin balanza</b><span>Porciones con la mano y comer afuera</span></span><span class="ar">›</span></button></div>
+    <div class="card"><h3>Calendario de comidas</h3><div class="cal-nav"><button id="fcP" aria-label="Mes anterior">‹</button><b id="fcT"></b><button id="fcN" aria-label="Mes siguiente">›</button></div>
+      <div class="cal fcal" id="fcal"></div><div class="legend"><span><i></i>Completo</span><span><i class="some"></i>En parte</span><span><i class="free"></i>Libre</span></div><div class="cal-foot" id="fcF"></div></div>
     <div class="card"><h3>Peso y cintura</h3><div class="kpis" style="grid-template-columns:1fr 1fr;margin-top:0"><div class="kpi"><b>${lk?fmtW(lk.kg):"—"}</b><span>kg${lk?" · "+fmtDate(lk.d):""}</span></div><div class="kpi"><b>${lc?fmtW(lc.cm):"—"}</b><span>cm de cintura${lc?" · "+fmtDate(lc.d):""}</span></div></div>
       ${bodySVG(b)}<div class="hint">${msg}</div>
       <button class="btn btn-ghost block" id="fBody" style="margin-top:var(--sp-3)">Anotar medida</button></div>
     <div class="foot">Calorías y proteína estimadas con valores promedio.</div>`);
   const $=id=>document.getElementById(id);
+  const mv=n=>{const x=new Date(fcY,fcM+n,1);fcY=x.getFullYear();fcM=x.getMonth();renderFoodCal();};
+  $("fcP").onclick=()=>mv(-1);$("fcN").onclick=()=>mv(1);renderFoodCal();
   $("cfM").onclick=()=>{F.cafe={d:tk,n:cafe-1};save();render();};
   $("cfP").onclick=()=>{F.cafe={d:tk,n:cafe+1};save();render();};
   $("fShop").onclick=openShop;$("fBody").onclick=openBody;
@@ -1349,20 +1380,60 @@ function renderFood(){
     <ul class="ing"><li>Carne, pollo o pescado<b>Casi 2 palmas<small>unos 200 g en crudo</small></b></li><li>Arroz o fideos cocidos<b>1 puño y medio</b></li><li>Papa<b>Como tu puño</b></li><li>Verduras<b>2 puños o más</b></li><li>Aceite<b>1 cucharada al ras<small>este sí, medilo</small></b></li></ul>
     <div class="tip"><b>Si comés afuera:</b> medio plato de verduras, un cuarto de carne o huevos y un cuarto de arroz, pasta o papa. Si piden: 2 porciones de pizza con ensalada, o una hamburguesa sin papas.</div><button class="btn btn-ghost block" id="shX" style="margin-top:var(--sp-4)">Cerrar</button>`,s=>s.querySelector("#shX").onclick=closeSheet);
 }
+let fcY=new Date().getFullYear(),fcM=new Date().getMonth();
+function renderFoodCal(){
+  const F=state.food,tk=todayKey(),start=(new Date(fcY,fcM,1).getDay()+6)%7,dim=new Date(fcY,fcM+1,0).getDate(),el=document.getElementById("fcal");
+  const TXT={on:"completo",some:"en parte",free:"libre","":"sin marcar"},c={on:0,some:0,free:0,"":0};
+  let h=["L","M","M","J","V","S","D"].map(d=>`<span class="dow">${d}</span>`).join("")+"<span></span>".repeat(start);
+  for(let d=1;d<=dim;d++){const k=dkey(new Date(fcY,fcM,d)),st=mealStatus(F,k);c[st]++;
+    h+=`<button class="d ${st}${k===tk?" today":""}" data-d="${k}" aria-label="${longDate(k)}: ${TXT[st]}">${d}</button>`;}
+  el.innerHTML=h;document.getElementById("fcT").textContent=MONTHS[fcM]+" "+fcY;
+  const n=c.on+c.some;
+  document.getElementById("fcF").textContent=n||c.free?`${n} ${n===1?"día anotado":"días anotados"} · ${c.free} ${c.free===1?"libre":"libres"}`:"Tocá un día para anotar qué comiste";
+  el.querySelectorAll("[data-d]").forEach(b=>b.onclick=()=>openFoodDay(b.dataset.d));
+}
+/* anotar un día: comidas, texto libre y días libres seguidos (también a futuro, para un viaje) */
+function openFoodDay(k,startFree){
+  const F=state.food,L=F.log[k]||{},future=k>todayKey(),was=!!F.free[k];
+  let free=was||!!startFree,days=1;
+  openSheet(`<h2>${longDate(k)}</h2><p class="lead">${future?"Todavía no llegó: podés dejarlo como día libre.":"Marcá lo que comiste."}</p>
+    <button class="toggle" id="dF"><span class="box">${ICON_CHECK}</span><span><b>Día libre</b><small>Salida, viaje o finde fuera de casa.</small></span></button>
+    <div class="linerow" id="dN" style="margin-bottom:var(--sp-4)"><div class="tx"><b>Días seguidos</b><span id="dU"></span></div><div class="stepper"><button id="dM" aria-label="Menos días">−</button><b class="num" id="dV"></b><button id="dP" aria-label="Más días">+</button></div></div>
+    ${future?"":`<div id="dMeals">${MEALS.map(m=>{const rs=mealRecipes(m),v=L[m]||"",old=v&&v!==OTHER&&!rs.some(x=>x.id===v);
+      return `<div class="field"><label for="d_${m}">${SLOTS[m]}</label><select class="inp" id="d_${m}"><option value="">Sin marcar</option>${rs.map(x=>`<option value="${x.id}"${x.id===v?" selected":""}>${esc(x.n)}</option>`).join("")}${old?`<option value="${esc(v)}" selected>${esc(OLD_RECIPES[v]||"Receta anterior")}</option>`:""}<option value="${OTHER}"${v===OTHER?" selected":""}>Comí otra cosa</option></select></div>`;}).join("")}</div>
+    <div class="field"><label for="dT">Nota (opcional)</label><textarea class="inp" id="dT" maxlength="200" style="height:80px;font-family:var(--font)" placeholder="Ej: asado en lo de un amigo">${esc(F.notes[k]||"")}</textarea></div>`}
+    <button class="btn btn-primary block" id="dO">Guardar</button>`,s=>{
+    const q=x=>s.querySelector(x);
+    const draw=()=>{q("#dF").classList.toggle("on",free);q("#dF").setAttribute("aria-pressed",free);q("#dN").classList.toggle("hidden",!free);
+      if(q("#dMeals"))q("#dMeals").classList.toggle("hidden",free);
+      q("#dV").textContent=days;q("#dM").disabled=days<=1;q("#dP").disabled=days>=30;q("#dU").textContent=days>1?"Hasta el "+longDate(addDays(k,days-1)).toLowerCase():"Solo este día";};
+    q("#dF").onclick=()=>{free=!free;draw();};q("#dM").onclick=()=>{days--;draw();};q("#dP").onclick=()=>{days++;draw();};
+    q("#dO").onclick=()=>{
+      if(free)for(let i=0;i<days;i++)F.free[addDays(k,i)]=true;else delete F.free[k];
+      if(!future){
+        if(!free){const o={};MEALS.forEach(m=>{const v=q("#d_"+m).value;if(v)o[m]=v;});if(Object.keys(o).length)F.log[k]=o;else delete F.log[k];}
+        const t=q("#dT").value.trim();if(t)F.notes[k]=t;else delete F.notes[k];
+      }
+      save();closeSheet();render();toast(free&&days>1?days+" días libres marcados":"Guardado");
+    };
+    draw();
+  });
+}
 function mealCard(s,done){
-  const F=state.food,tk=todayKey(),key=s==="merL"?"mer":s,sel=pickOf(F,s),r=RECIPES[s][sel],t=recipeTotals(r),card=document.createElement("div");
+  const F=state.food,tk=todayKey(),key=s==="merL"?"mer":s,sel=pickOf(F,s),r=RECIPES[s][sel],t=recipeTotals(r),other=(F.log[tk]||{})[key]===OTHER,card=document.createElement("div");
   card.className="ex meal"+(done?" done":"")+(openMeals.has(s)?" open":"");
   card.innerHTML=`<div class="ex-head"><button class="check" aria-label="Marcar ${SLOTS[s].toLowerCase()} como hecho" aria-pressed="${done}">${ICON_CHECK}</button>
-    <div class="ex-info"><div class="ex-tag">${SLOTS[s]}</div><div class="ex-name">${esc(r.n)}</div><div class="ex-meta num">${r.min?r.min+" min · ":""}${r10(t.p)?"unos "+r10(t.p)+" g de proteína":"poca proteína"}</div></div>
-    <div class="ex-stat num"><div class="big">${fmtK(t.k)}<small> kcal</small></div></div></div>
-    <div class="ex-body"><div class="opts" role="group" aria-label="Elegí una receta">${RECIPES[s].map((x,i)=>`<button class="opt${i===sel?" on":""}" data-i="${i}" aria-pressed="${i===sel}"><span class="dot"></span><span class="on-t">${esc(x.n)}</span><span class="num">${fmtK(recipeTotals(x).k)} kcal</span></button>`).join("")}</div>
+    <div class="ex-info"><div class="ex-tag">${SLOTS[s]}</div><div class="ex-name">${other?"Comí otra cosa":esc(r.n)}</div><div class="ex-meta num">${r.min?r.min+" min · ":""}${r10(t.p)?"unos "+r10(t.p)+" g de proteína":"poca proteína"}</div></div>
+    <div class="ex-stat num">${other?"":`<div class="big">${fmtK(t.k)}<small> kcal</small></div>`}</div></div>
+    <div class="ex-body"><div class="opts" role="group" aria-label="Elegí una receta">${RECIPES[s].map((x,i)=>`<button class="opt${i===sel&&!other?" on":""}" data-i="${i}" aria-pressed="${i===sel&&!other}"><span class="dot"></span><span class="on-t">${esc(x.n)}</span><span class="num">${fmtK(recipeTotals(x).k)} kcal</span></button>`).join("")}<button class="opt other${other?" on":""}" aria-pressed="${other}"><span class="dot"></span><span class="on-t">Comí otra cosa</span></button></div>
     <div class="sec-title"><span>Ingredientes</span><span>1 porción</span></div><ul class="ing">${r.i.map(([f,q,m])=>`<li>${esc(FOOD[f][0])}<b class="num">${fmtQty(f,q)}${m?`<small>${esc(m)}</small>`:""}</b></li>`).join("")}</ul>
     <div class="sec-title"><span>Preparación</span></div><ol class="steps">${r.p.map(x=>`<li>${esc(x)}</li>`).join("")}</ol><div class="tip">${esc(r.t)}</div></div>`;
   card.querySelector(".check").onclick=e=>{e.stopPropagation();
     const L=F.log[tk]=F.log[tk]||{};if(L[key])delete L[key];else{L[key]=r.id;openMeals.delete(s);if(navigator.vibrate)navigator.vibrate(15);}
     if(!Object.keys(L).length)delete F.log[tk];save();render();};
   card.querySelector(".ex-head").onclick=()=>{openMeals.has(s)?openMeals.delete(s):openMeals.add(s);card.classList.toggle("open");};
-  card.querySelectorAll(".opt").forEach(b=>b.onclick=()=>{F.picks[s]=+b.dataset.i;const L=F.log[tk];if(L&&L[key])L[key]=RECIPES[s][F.picks[s]].id;save();render();});
+  card.querySelector(".other").onclick=()=>{(F.log[tk]=F.log[tk]||{})[key]=OTHER;openMeals.delete(s);save();render();};
+  card.querySelectorAll(".opt[data-i]").forEach(b=>b.onclick=()=>{F.picks[s]=+b.dataset.i;const L=F.log[tk];if(L&&L[key])L[key]=RECIPES[s][F.picks[s]].id;save();render();});
   return card;
 }
 function bodySVG(b){
@@ -1436,7 +1507,7 @@ let sheetPushed=false,viewPushed=false,ignorePop=0,sheetOnClose=null;
 function openSheet(html,bind,onClose){
   if(!$sheetBg.classList.contains("show")){try{history.pushState({sheet:1},"");sheetPushed=true;}catch(e){}}
   sheetOnClose=onClose||null;
-  $sheet.innerHTML='<div class="grab"></div>'+html;$sheetBg.classList.add("show");$sheet.scrollTop=0;if(bind)bind($sheet);
+  $sheet.innerHTML='<div class="sh-top"><div class="grab"></div><button class="sh-x" aria-label="Cerrar">✕</button></div>'+html;$sheet.querySelector(".sh-x").onclick=closeSheet;$sheetBg.classList.add("show");$sheet.scrollTop=0;if(bind)bind($sheet);
 }
 function hideSheet(){$sheetBg.classList.remove("show");const cb=sheetOnClose;sheetOnClose=null;if(cb)cb();}
 function closeSheet(){
